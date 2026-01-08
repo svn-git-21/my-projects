@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Projects App</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7fa;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        h1 {
+            text-align: center;
+            color: #4a90e2;
+            margin-bottom: 30px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+        input {
+            flex: 1;
+            min-width: 200px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        button {
+            padding: 10px 15px;
+            background-color: #4a90e2;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #357abd;
+        }
+        .actions {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .project {
+            background: #f9f9f9;
+            margin: 10px 0;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .project-info {
+            flex: 1;
+        }
+        .project-info strong {
+            display: block;
+            font-size: 18px;
+            color: #4a90e2;
+        }
+        .project-info a {
+            color: #007bff;
+            text-decoration: none;
+        }
+        .project-info a:hover {
+            text-decoration: underline;
+        }
+        .project-buttons {
+            display: flex;
+            gap: 5px;
+        }
+        .project-buttons button {
+            padding: 5px 10px;
+            font-size: 14px;
+        }
+        .delete-btn {
+            background-color: #e74c3c;
+        }
+        .delete-btn:hover {
+            background-color: #c0392b;
+        }
+        .edit-btn {
+            background-color: #f39c12;
+        }
+        .edit-btn:hover {
+            background-color: #e67e22;
+        }
+        @media (max-width: 600px) {
+            form {
+                flex-direction: column;
+            }
+            .project {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>My Projects</h1>
+        <form id="projectForm">
+            <input type="text" id="projectName" placeholder="Project Name" required>
+            <input type="url" id="projectLink" placeholder="Project Link (e.g., https://example.com)" required>
+            <button type="submit">Add Project</button>
+        </form>
+        <div class="actions">
+            <button id="exportBtn">Export to JSON</button>
+            <input type="file" id="importFile" accept=".json" style="display: none;">
+            <button id="importBtn">Import from JSON</button>
+        </div>
+        <div id="projectsList"></div>
+    </div>
+
+    <script>
+        const form = document.getElementById('projectForm');
+        const nameInput = document.getElementById('projectName');
+        const linkInput = document.getElementById('projectLink');
+        const list = document.getElementById('projectsList');
+        const exportBtn = document.getElementById('exportBtn');
+        const importBtn = document.getElementById('importBtn');
+        const importFile = document.getElementById('importFile');
+
+        // Load projects from local storage
+        let projects = JSON.parse(localStorage.getItem('projects')) || [];
+
+        function renderProjects() {
+            list.innerHTML = '';
+            projects.forEach((project, index) => {
+                const div = document.createElement('div');
+                div.className = 'project';
+                div.innerHTML = `
+                    <div class="project-info">
+                        <strong>${project.name}</strong>
+                        <a href="${project.link}" target="_blank">${project.link}</a>
+                    </div>
+                    <div class="project-buttons">
+                        <button class="edit-btn" onclick="editProject(${index})">Edit</button>
+                        <button class="delete-btn" onclick="deleteProject(${index})">Delete</button>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const newProject = { name: nameInput.value, link: linkInput.value };
+            projects.push(newProject);
+            localStorage.setItem('projects', JSON.stringify(projects));
+            nameInput.value = '';
+            linkInput.value = '';
+            renderProjects();
+        });
+
+        function deleteProject(index) {
+            projects.splice(index, 1);
+            localStorage.setItem('projects', JSON.stringify(projects));
+            renderProjects();
+        }
+
+        function editProject(index) {
+            const project = projects[index];
+            nameInput.value = project.name;
+            linkInput.value = project.link;
+            deleteProject(index); // Remove old one, will be re-added on submit
+        }
+
+        // Export to JSON
+        exportBtn.addEventListener('click', () => {
+            const dataStr = JSON.stringify(projects, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'projects.json';
+            link.click();
+            URL.revokeObjectURL(url);
+        });
+
+        // Import from JSON
+        importBtn.addEventListener('click', () => {
+            importFile.click();
+        });
+
+        importFile.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    try {
+                        const importedProjects = JSON.parse(event.target.result);
+                        if (Array.isArray(importedProjects)) {
+                            projects = importedProjects;
+                            localStorage.setItem('projects', JSON.stringify(projects));
+                            renderProjects();
+                            alert('Projects imported successfully!');
+                        } else {
+                            alert('Invalid JSON file. Please select a valid projects.json file.');
+                        }
+                    } catch (error) {
+                        alert('Error reading file. Please ensure it\'s a valid JSON.');
+                    }
+                };
+                reader.readAsText(file);
+            }
+        });
+
+        renderProjects();
+    </script>
+</body>
+</html>
